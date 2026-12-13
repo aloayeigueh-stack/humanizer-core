@@ -3,6 +3,7 @@
 import { detectAI } from "../src/detector.ts";
 import { getReadabilityLabel, getBandName } from "../src/readability.ts";
 import { getSystemPrompt } from "../src/prompts.ts";
+import { rescueForBest } from "../src/rescue.ts";
 
 let failures = 0;
 
@@ -56,6 +57,31 @@ const it = [summary(itHeavy), summary(itPlain)];
 check("italian detected", it[0].language === "it", it[0].language);
 check("italian plain beats heavy", it[1].human > it[0].human, `${it[0].human}% → ${it[1].human}%`);
 check("italian band", getBandName("it").includes("Vacca"), getBandName("it"));
+
+// The rescue pass: the rule that lets a weak model reach the same result.
+const aiParagraph =
+  "Artificial intelligence has revolutionized the way businesses operate in the modern era. The implementation of AI technologies has facilitated unprecedented advancements in automation. Organizations that utilize artificial intelligence are able to optimize their operations. Furthermore, it is important to note that the adoption of these tools requires a comprehensive strategy.";
+const rescued = rescueForBest(aiParagraph);
+check(
+  "rescue lifts a machine paragraph",
+  rescued.after.score > rescued.before.score && rescued.text !== aiParagraph,
+  `${Math.round(rescued.before.score)}% → ${Math.round(rescued.after.score)}%, read ${rescued.before.readability.fleschReadingEase} → ${rescued.after.readability.fleschReadingEase}`,
+);
+check(
+  "rescue keeps the numbers and names",
+  /\b11,300\b/.test(
+    rescueForBest("On Sunday morning this site showed 11,300 euros of profit, and furthermore the implementation of the policy was carried out by the team.").text,
+  ),
+  "11,300 survived",
+);
+const goodText =
+  "On Sunday morning this site showed 11,300 euros of profit. I asked for 4,000 to come out. It was late and I was tired, so I paid it. Ten quiet days followed, and the balance came back where it belonged.";
+check("rescue leaves good text alone", rescueForBest(goodText).text === goodText, "unchanged");
+check(
+  "rescue skips other languages",
+  !/\bweil\b/.test(rescueForBest("Im Rahmen der Prüfung erfolgt eine Berücksichtigung der Unterlagen, weil eine Entscheidung getroffen wird.", { language: "de" }).report.applied.join(",")),
+  "de table not applied",
+);
 
 // Prompt carries the language rules
 check("german prompt", getSystemPrompt("humanize", undefined, "de").includes("NOMINALSTIL"), "GERMAN_RULES present");

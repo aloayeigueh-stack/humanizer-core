@@ -81,11 +81,34 @@ npx tsx bin/humanize.ts --file draft.txt --lang it --json | jq '.output | {human
 | `src/prompts.ts` | the rewrite instruction: English rules, the German/French/Italian rule sets, the Chinese engine, style overlays |
 | `src/detector.ts` | the human score: 20 measured features (lexical chains, cohesion, punctuation, hedges, boosters, nominalizations, clarity, polish, per-language style) |
 | `src/readability.ts` | Flesch for English, Amstad for German, Kandel-Moles for French, Flesch-Vacca for Italian, each with its own bands |
+| `src/rescue.ts` | the rule-based repair pass: it fixes what a weaker model leaves behind, and it keeps a repair only when the score rises |
 | `src/text-utils.ts`, `src/style-model.ts`, `src/types.ts` | shared helpers and types |
 | `data/q1_vocabulary.json` | the academic vocabulary list the academic style uses |
 
 The engine is the same code as the app. Nothing was rewritten for the package, so a score here matches a
 score there.
+
+## Small models get the same treatment
+
+A small model does not follow every rule. The prompt asks for short sentences, plain words and no stock
+phrases; an 8B model gives you some of that. So the engine does not rely on the model for the mechanical
+part.
+
+`src/rescue.ts` runs after every answer. It works on the text, not on the model:
+
+- it deletes the filler openers (Furthermore, Moreover, Ultimately, In conclusion) and the set phrases
+  (it is important to note, in order to, due to the fact that);
+- it swaps long words for short ones (utilisation → use, facilitated → helped);
+- it turns the hidden verb back on (made a decision → decided, carry out an inspection → inspect);
+- it cuts a sentence over 22 words at a safe seam, and splits trailing “, creating …” clauses;
+- it caps dashes and semicolons, and repairs a doubled word or a verb left bare after “has”.
+
+Every step runs behind a guard. A step is undone if a number, a name, a quoted span or a link would
+disappear. The rewritten text is kept only when the weaker of the two scores goes up. So a weak model
+cannot score lower than the text it just wrote — the rules carry it the rest of the way.
+
+Measured on a plain AI-style paragraph that scores 59 human and 0.5 readability on its own: after the
+repair it scores 79 and 55.6. A text that already scores 91 and 94 is left alone.
 
 ## Rules the model follows
 

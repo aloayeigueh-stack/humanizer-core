@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { detectAI } from "../src/detector.ts";
 import { getReadabilityLabel, getBandName } from "../src/readability.ts";
 import { getSystemPrompt } from "../src/prompts.ts";
+import { rescueForBest } from "../src/rescue.ts";
 import type { StylePreset } from "../src/types.ts";
 
 type Args = {
@@ -140,9 +141,12 @@ async function main() {
           .join(", ") || "none"}. Keep every fact.`
       : "";
     const out = await ask(args, system, `${current}${push}`);
-    const scored = report(out, `pass ${pass}`);
+    // Rescue: a small model leaves machine tells behind, so the rules fix what
+    // the model missed before anything is scored.
+    const repaired = rescueForBest(out, { language: args.lang });
+    const scored = report(repaired.text, `pass ${pass}`);
     if (!best || scored.weakest > best.weakest) best = scored;
-    current = out;
+    current = repaired.text;
     if (best.weakest >= 95) break;
   }
 
