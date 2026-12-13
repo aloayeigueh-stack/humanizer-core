@@ -108,7 +108,7 @@ function applyStep(
 
 // Sentence openers that only decorate. Deleting them leaves the sentence whole.
 const LEADING_FILLERS: [RegExp, string][] = [
-  [/^(Furthermore|Moreover|Additionally|In addition|Additionally|Also|Besides|Likewise|Similarly|Consequently|Therefore|Thus|Hence|Accordingly|Ultimately|Overall|In conclusion|In summary|To summarise|To summarize|Notably|Importantly|Indeed|In fact|Of course|Needless to say|It goes without saying),?\s+/i, ''],
+  [/^(Furthermore|Moreover|Additionally|In addition|Also|Besides|Likewise|Similarly|Consequently|Therefore|Thus|Hence|Accordingly|Ultimately|Overall|In conclusion|In summary|To summarise|To summarize|Notably|Importantly|Indeed|In fact|Of course|Needless to say|It goes without saying|And|Plus|So|Yet),?\s+/i, ''],
   [/^(First|Firstly|First of all),?\s+/i, ''],
   [/^(Second|Secondly),?\s+/i, ''],
   [/^(Third|Thirdly|Lastly|Finally),?\s+/i, ''],
@@ -399,6 +399,10 @@ const CLAUSE_STARTER = /^(the|a|an|this|that|these|those|it|they|he|she|we|you|i
 
 // ==================== THE STEPS ====================
 
+// A sentence that opens with "And, worth noting that the plan…" lost its "it is"
+// when a phrase was cut. Strip the leftover so a full sentence remains.
+const LEADING_PHRASE_LEFTOVER = /^(?:it is |it's )?(?:worth noting|important to note|important to say|clear|evident|true) that\s+/i;
+
 function dropFillers(text: string): string {
   let out = text;
   for (const [pat, rep] of LEADING_FILLERS) {
@@ -407,6 +411,11 @@ function dropFillers(text: string): string {
       .map(s => s.replace(pat, rep))
       .join(' ');
   }
+  out = out
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.replace(LEADING_PHRASE_LEFTOVER, ''))
+    .map(s => (s ? cap(s) : s))
+    .join(' ');
   return tidy(out);
 }
 
@@ -644,13 +653,17 @@ export function rescueForBest(
   const after = detectAI(repaired);
 
   // Keep the repair when the weaker score rises, or when the scores hold and the
-  // text is at least as clean. A pile of doubled words and "in the close" is
-  // worth a tenth of a reading point.
+  // text is at least as clean. A structural repair (a doubled word, a broken
+  // "And, worth noting that", a bare verb after "has") may cost up to 3 points
+  // of reading ease and is still worth keeping: the text is now correct.
+  const structural = report.applied.some(name =>
+    ['dedupe', 'artifacts', 'aux-repair', 'fillers', 'punctuation'].includes(name),
+  );
+  const readTolerance = structural ? 3 : 0.5;
   if (weakerOf(after) > weakerOf(before)) return { text: repaired, report, before, after };
   if (
-    weakerOf(after) === weakerOf(before) &&
     after.score >= before.score - 1 &&
-    after.readability.fleschReadingEase >= before.readability.fleschReadingEase - 0.5
+    after.readability.fleschReadingEase >= before.readability.fleschReadingEase - readTolerance
   ) {
     return { text: repaired, report, before, after };
   }
