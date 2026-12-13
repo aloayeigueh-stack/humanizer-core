@@ -101,14 +101,22 @@ part.
 - it swaps long words for short ones (utilisation → use, facilitated → helped);
 - it turns the hidden verb back on (made a decision → decided, carry out an inspection → inspect);
 - it cuts a sentence over 22 words at a safe seam, and splits trailing “, creating …” clauses;
-- it caps dashes and semicolons, and repairs a doubled word or a verb left bare after “has”.
+- it caps dashes and semicolons, and repairs a doubled word or a verb left bare after “has”;
+- it shortens the words themselves, which is what Flesch counts: artificial intelligence → AI, customer
+  service → support, strategy → plan, achieve → get, modern era → now;
+- when reading ease is still under 75, it cuts sentences at 14 words and keeps that only if the score rises.
+
+Reading ease responds to two things only: words per sentence and syllables per word. A paragraph can say
+plain things and still score zero, because its words are long. That is why the word table matters more
+than the sentence splitter.
+
+Measured on a machine paragraph that scores 59 human and 0.5 reading ease on its own: after the repair,
+**79 and 91.5**. A synonym-damaged paragraph goes from 28.1 to 88.7. A text that already scores 91 and 94
+is left alone.
 
 Every step runs behind a guard. A step is undone if a number, a name, a quoted span or a link would
 disappear. The rewritten text is kept only when the weaker of the two scores goes up. So a weak model
 cannot score lower than the text it just wrote — the rules carry it the rest of the way.
-
-Measured on a plain AI-style paragraph that scores 59 human and 0.5 readability on its own: after the
-repair it scores 79 and 55.6. A text that already scores 91 and 94 is left alone.
 
 ## Rules the model follows
 

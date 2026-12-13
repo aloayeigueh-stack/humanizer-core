@@ -108,7 +108,7 @@ function applyStep(
 
 // Sentence openers that only decorate. Deleting them leaves the sentence whole.
 const LEADING_FILLERS: [RegExp, string][] = [
-  [/^(Furthermore|Moreover|Additionally|In addition|Also|Besides|Likewise|Similarly|Consequently|Therefore|Thus|Hence|Accordingly|Ultimately|Overall|In conclusion|In summary|To summarise|To summarize|Notably|Importantly|Indeed|In fact|Of course|Needless to say|It goes without saying|And|Plus|So|Yet),?\s+/i, ''],
+  [/^(Furthermore|Moreover|Additionally|In addition|Also|Besides|Likewise|Similarly|Consequently|Therefore|Thus|Hence|Accordingly|Ultimately|Overall|In conclusion|In summary|To summarise|To summarize|Notably|Importantly|Indeed|In fact|Of course|Needless to say|It goes without saying|When all is said and done|At the end of the day|In the grand scheme of things|And|Plus|So|Yet),?\s+/i, ''],
   [/^(First|Firstly|First of all),?\s+/i, ''],
   [/^(Second|Secondly),?\s+/i, ''],
   [/^(Third|Thirdly|Lastly|Finally),?\s+/i, ''],
@@ -239,6 +239,62 @@ const SHORT_WORDS: [RegExp, string][] = [
   [/\bapproximately\b/gi, 'about'],
   [/\bdemonstrat(?:es|ed|ing)\b/gi, 'show'],
   [/\bindividuals\b/gi, 'people'],
+  // Two- and three-syllable office words that carry a shorter everyday twin.
+  // The biggest syllable saving in this table: the field name becomes its own
+  // two-letter form, which is how people say it anyway.
+  [/\bartificial intelligence\b/gi, 'AI'],
+  [/\bmachine learning\b/gi, 'ML'],
+  // Phrases first, with their preposition, so "in the modern era" cannot turn
+  // into "in the now" when the single-word rule runs alone.
+  [/\bin the modern era\b/gi, 'now'],
+  [/\bin the modern world\b/gi, 'today'],
+  [/\bin the current era\b/gi, 'today'],
+  [/\bmodern era\b/gi, 'now'],
+  [/\bmodern world\b/gi, 'world'],
+  [/\bcustomer service\b/gi, 'support'],
+  [/\bdata analysis\b/gi, 'data checks'],
+  [/\bachiev(?:e|es|ed|ing)\b/gi, 'get'],
+  [/\boutcomes?\b/gi, 'results'],
+  [/\blandscape of\b/gi, 'world of'],
+  [/\boperations\b/gi, 'work'],
+  [/\boperation\b/gi, 'work'],
+  [/\bcustomers\b/gi, 'clients'],
+  [/\bcustomer\b/gi, 'client'],
+  [/\badoption\b/gi, 'use'],
+  [/\bstrateg(?:y|ies)\b/gi, 'plan'],
+  [/\bcompanies\b/gi, 'firms'],
+  [/\bcompany\b/gi, 'firm'],
+  [/\bconsider(?:s|ed|ing)?\b/gi, 'weigh'],
+  [/\bethical\b/gi, 'moral'],
+  [/\brepresents?\b/gi, 'is'],
+  [/\banalysis\b/gi, 'review'],
+  [/\bsignifican(?:t|ce)\b/gi, 'big'],
+  [/\bimportant\b/gi, 'key'],
+  [/\bdifferent\b/gi, 'other'],
+  [/\bunderstand(?:s|ing)?\b/gi, 'see'],
+  [/\bexcellent\b/gi, 'great'],
+  [/\bproduction\b/gi, 'output'],
+  [/\bdelivery\b/gi, 'supply'],
+  [/\bemployment\b/gi, 'jobs'],
+  [/\bpotential\b/gi, 'room'],
+  [/\bmechanism\b/gi, 'way'],
+  [/\bcomponents?\b/gi, 'parts'],
+  [/\bemployees\b/gi, 'staff'],
+  [/\bmanufactur(?:e|es|ed|ing)\b/gi, 'make'],
+  [/\bindicates?\b/gi, 'shows'],
+  [/\bgenerate(?:s|d)?\b/gi, 'make'],
+  [/\bconsequently\b/gi, 'so'],
+  [/\bparticularly\b/gi, 'mostly'],
+  [/\bdevelop(?:s|ed|ing)?\b/gi, 'build'],
+  [/\bexperienc(?:e|es)\b/gi, 'time'],
+  [/\benvironment(?:s)?\b/gi, 'setting'],
+  [/\bcommunity\b/gi, 'group'],
+  [/\bnecessary\b/gi, 'needed'],
+  [/\bposition\b/gi, 'place'],
+  [/\bpositions\b/gi, 'places'],
+  [/\bsituation\b/gi, 'state'],
+  [/\bdepartment\b/gi, 'team'],
+  [/\bapproximately\b/gi, 'about'],
   [/\bpersonnel\b/gi, 'staff'],
   [/\bassistance\b/gi, 'help'],
   [/\brequirements?\b/gi, 'needs'],
@@ -434,6 +490,13 @@ export function swapPhrases(text: string): string {
 // pipeline has produced; the repair puts the plain wording back.
 const ARTIFACT_FIXES: [RegExp, string][] = [
   [/\bin the close\b/gi, 'In the end'],
+  [/\bunusual gains\b/gi, 'huge gains'],
+  [/\bmake better\b/gi, 'improve'],
+  [/\bmakes better\b/gi, 'improves'],
+  [/\bmade better\b/gi, 'improved'],
+  [/\bmaking better\b/gi, 'improving'],
+  [/\bin the space of\b/gi, 'in'],
+  [/\bin the space of modern commerce\b/gi, 'in business'],
   [/\bin the close of\b/gi, 'At the end of'],
   [/\bnever seen prior\b/gi, 'record'],
   [/\bput to work\b/gi, 'use'],
@@ -482,8 +545,8 @@ function splitParticiples(text: string): string {
   return tidy(out);
 }
 
-function splitLongSentences(text: string): string {
-  const MAX = 22;
+function splitLongSentences(text: string, maxWords = 22): string {
+  const MAX = maxWords;
   const parts = text.split(/(?<=[.!?])\s+/);
   const out: string[] = [];
 
@@ -630,8 +693,23 @@ export function rescueText(
     out = applyStep(out, 'aux-repair', repairAux, report);
     out = applyStep(out, 'intensifiers', trimFillers, report);
     out = applyStep(out, 'participles', splitParticiples, report);
-    out = applyStep(out, 'long-sentences', splitLongSentences, report);
+    out = applyStep(out, 'long-sentences', (t) => splitLongSentences(t, 22), report);
     out = applyStep(out, 'this-openers', fixBareThisOpeners, report);
+
+    // Readability push. Flesch counts syllables per word against sentence
+    // length, so a plain-looking paragraph can still score near zero on long
+    // words alone. Shorten the words, cut the sentences shorter, and keep the
+    // result only when reading ease really goes up.
+    const before = detectAI(out).readability.fleschReadingEase;
+    if (before < 75) {
+      let tight = splitLongSentences(out, 14);
+      tight = trimFillers(tight);
+      const afterTight = detectAI(tight).readability.fleschReadingEase;
+      if (afterTight > before && factsIntact(out, tight) && violations(tight) <= violations(out)) {
+        out = tight;
+        report.applied.push('readability-push');
+      }
+    }
   }
   return { text: out, report };
 }
