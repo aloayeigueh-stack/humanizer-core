@@ -1,0 +1,38 @@
+{
+  "name": "humanizer-core",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Prompt and scoring core of StealthHumanizer: rewrite text with any OpenAI-compatible model, in English, German, French or Italian, and score it with the same detector.",
+  "license": "MIT",
+  "bin": {
+    "humanizer-core": "./bin/humanize.ts"
+  },
+  "scripts": {
+    "humanize": "tsx bin/humanize.ts",
+    "score": "tsx bin/humanize.ts --score-only --file",
+    "test": "tsx test/smoke.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "files": [
+    "bin",
+    "src",
+    "data",
+    "README.md"
+  ],
+  "keywords": [
+    "humanizer",
+    "plain-language",
+    "readability",
+    "flesch",
+    "amstad",
+    "kandel-moles",
+    "flesch-vacca",
+    "german",
+    "french",
+    "italian"
+  ]
+}
