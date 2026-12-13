@@ -82,11 +82,23 @@ npx tsx bin/humanize.ts --file draft.txt --lang it --json | jq '.output | {human
 | `src/detector.ts` | the human score: 20 measured features (lexical chains, cohesion, punctuation, hedges, boosters, nominalizations, clarity, polish, per-language style) |
 | `src/readability.ts` | Flesch for English, Amstad for German, Kandel-Moles for French, Flesch-Vacca for Italian, each with its own bands |
 | `src/rescue.ts` | the rule-based repair pass: it fixes what a weaker model leaves behind, and it keeps a repair only when the score rises |
+| `src/language.ts` | the language detector: one answer for the prompt, the score and the reading scale |
 | `src/text-utils.ts`, `src/style-model.ts`, `src/types.ts` | shared helpers and types |
 | `data/q1_vocabulary.json` | the academic vocabulary list the academic style uses |
 
 The engine is the same code as the app. Nothing was rewritten for the package, so a score here matches a
 score there.
+
+## The language is detected, not chosen
+
+Leave the language on auto and the text decides. `src/language.ts` counts the function words of each
+language (German, French, Italian, English) and returns the winner. The rewrite prompt, the style checks,
+the reading scale and the repair rules all read that one answer, so a German text can never be scored as
+German while its prompt is built for English.
+
+A language with no rule set of its own (Spanish, Portuguese, Dutch and the rest) falls back to English
+rather than guessing between the four. Its score is then an English score, and the prompt asks for the
+same language back.
 
 ## Small models get the same treatment
 

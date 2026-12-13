@@ -4,6 +4,7 @@ import { detectAI } from "../src/detector.ts";
 import { getReadabilityLabel, getBandName } from "../src/readability.ts";
 import { getSystemPrompt } from "../src/prompts.ts";
 import { rescueForBest } from "../src/rescue.ts";
+import { detectLanguage } from "../src/language.ts";
 
 let failures = 0;
 
@@ -81,6 +82,17 @@ check(
   "rescue skips other languages",
   !/\bweil\b/.test(rescueForBest("Im Rahmen der Prüfung erfolgt eine Berücksichtigung der Unterlagen, weil eine Entscheidung getroffen wird.", { language: "de" }).report.applied.join(",")),
   "de table not applied",
+);
+
+// Auto-detection: the language drives the prompt, the score and the band.
+check("detects german", detectLanguage("Die Behörde prüft die Unterlagen, und die Fristen gelten weiter.") === "de", "de");
+check("detects french", detectLanguage("Le service examine les documents, et les délais sont respectés.") === "fr", "fr");
+check("detects italian", detectLanguage("L ufficio controlla i documenti, e i termini sono rispettati.") === "it", "it");
+check("detects english", detectLanguage("The office checks the documents, and the rules still apply.") === "en", "en");
+check(
+  "leaves other languages on the default",
+  detectLanguage("El servicio revisa los documentos y las medidas se aplican.") === "en",
+  "spanish falls back safely",
 );
 
 // Prompt carries the language rules

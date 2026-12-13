@@ -4,6 +4,9 @@ import { DetectionResult, SentenceDetectionResult, DetailedDetectionReport } fro
 import { calculateReadability } from './readability';
 import type { CorpusStyleModel, CalibratedThresholds } from './style-model';
 import { splitIntoSentences } from './text-utils';
+import { detectLanguage, type DetectedLanguage } from './language';
+export { detectLanguage };
+export type { DetectedLanguage };
 
 // ==================== PATTERN DATABASES ====================
 
@@ -403,6 +406,7 @@ function calculateItalianStyle(text: string): number {
 // ("the adverb is not your friend"; "prop up a limp verb"), Evans on rationing
 // adjectives and intensifiers, Orwell on worn figures of speech, Bryson and
 // Fowler on doublets and tautologies. Higher is more human.
+
 function calculatePolish(text: string): number {
   const words = Math.max(1, text.split(/\s+/).filter(Boolean).length);
   const per100 = (n: number) => (n * 100) / words;

@@ -22,44 +22,12 @@ function getWords(text: string): string[] {
   return text.split(/\s+/).filter(w => w.length > 0);
 }
 
-// German is detected from its own function words and letters, because the
-// Flesch constants are language-specific: the English formula scores German far
-// too low, since German words carry more syllables.
-function looksGerman(text: string): boolean {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length < 8) return false;
-  const markers = new Set(['der', 'die', 'das', 'und', 'ist', 'nicht', 'ich', 'ein', 'eine', 'mit', 'für',
-    'auf', 'zu', 'den', 'dem', 'des', 'sich', 'wir', 'sie', 'es', 'war', 'hat', 'wird', 'werden', 'von']);
-  const hits = words.filter(w => markers.has(w.replace(/[^a-zäöüß]/g, ''))).length;
-  return hits / words.length > 0.12 || /[äöüß]/.test(text);
-}
+import { detectLanguage } from './language';
 
-// French and Italian have their own Flesch constants. Kandel & Moles for French
-// (207 − 1.015×ASL − 73.6×ASW); Flesch-Vacca for Italian
-// (206 − 0.6×words-per-sentence − syllables per 100 words).
-function looksFrench(text: string): boolean {
-  if (!/[àâçéèêëîïôûùœ]/.test(text)) return false;
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  const markers = new Set(['le', 'la', 'les', 'des', 'et', 'est', 'pas', 'que', 'qui', 'pour', 'dans',
-    'une', 'du', 'au', 'aux', 'il', 'elle', 'nous', 'vous', 'ce', 'cette']);
-  const hits = words.filter(w => markers.has(w.replace(/[^a-zàâçéèêëîïôûùœ]/g, ''))).length;
-  return words.length > 0 && hits / words.length > 0.12;
-}
+type ReadabilityLanguage = 'de' | 'fr' | 'it';
 
-function looksItalian(text: string): boolean {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length < 8) return false;
-  const markers = new Set(['il', 'la', 'le', 'gli', 'di', 'che', 'e', 'è', 'non', 'per', 'con', 'una',
-    'del', 'della', 'dei', 'nel', 'nella', 'sono', 'ha', 'si', 'ma', 'anche', 'come', 'più']);
-  const hits = words.filter(w => markers.has(w.replace(/[^a-zàèéìòù]/g, ''))).length;
-  const frenchish = /[çœ]|\b(?:des|une|dans|pour|avec)\b/.test(text.toLowerCase());
-  return !frenchish && hits / words.length > 0.12;
-}
-
-export type ReadabilityLanguage = 'de' | 'fr' | 'it';
-
-// The detector already knows which language it is looking at, so it can pass it
-// in. When it does not, the light local checks below decide.
+// The language is passed in when the caller already knows it. When it is not,
+// the shared detector decides, so the formula and the prompt never disagree.
 export function calculateReadability(text: string, language?: ReadabilityLanguage): ReadabilityScores {
   const words = getWords(text);
   const sentences = countSentences(text);
@@ -90,9 +58,10 @@ export function calculateReadability(text: string, language?: ReadabilityLanguag
 
   // Each language gets its own Flesch constants, because the English formula
   // scores German, French and Italian far too low.
-  const german = language ? language === 'de' : looksGerman(text);
-  const french = language ? language === 'fr' : !german && looksFrench(text);
-  const italian = language ? language === 'it' : !german && !french && looksItalian(text);
+  const detected = language ?? detectLanguage(text);
+  const german = detected === 'de';
+  const french = detected === 'fr';
+  const italian = detected === 'it';
   const fleschRaw = german
     ? 180 - avgWordsPerSentence - (58.5 * avgSyllablesPerWord)
     : french
